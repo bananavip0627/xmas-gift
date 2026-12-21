@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>还有一份惊喜</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,.85) 0, transparent 32%),
+      radial-gradient(circle at 88% 22%, rgba(255,183,213,.9) 0, transparent 38%),
+      radial-gradient(circle at 80% 92%, rgba(255,214,232,.95) 0, transparent 42%),
+      linear-gradient(180deg,#ffd3e6 0%, #ffb7d5 48%, #ff9ec7 100%);
+    overflow:hidden; color:#c2436b;
+  }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:5; }
+  .stage { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; z-index:2; text-align:center; }
+  h1 { font-size:24px; letter-spacing:4px; color:#d6336c; text-shadow:0 2px 0 rgba(255,255,255,.8), 0 4px 16px rgba(214,51,108,.25); margin-bottom:10px; }
+  .hint { font-size:14px; color:#b03060; letter-spacing:2px; margin-bottom:26px; }
+  .count { display:flex; gap:10px; margin-bottom:26px; }
+  .cell { background:rgba(255,255,255,.82); border-radius:16px; padding:14px 0 10px; width:70px; box-shadow:0 10px 26px rgba(190,40,100,.22); }
+  .cell .num { font-size:32px; font-weight:700; color:#d6336c; line-height:1; }
+  .cell .lab { font-size:11px; color:#b03060; letter-spacing:2px; margin-top:6px; }
+  .lock { font-size:15px; color:#a4133c; letter-spacing:2px; background:rgba(255,255,255,.65); padding:10px 20px; border-radius:999px; }
+  #videoBox { position:fixed; inset:0; background:#000; z-index:20; display:none; align-items:center; justify-content:center; }
+  #videoBox.show { display:flex; }
+  video { width:100%; height:100%; object-fit:contain; background:#000; }
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow"></canvas>
+
+<div class="stage" id="lockStage">
+  <h1>💗 还有一份惊喜</h1>
+  <div class="hint">这份要等圣诞节才能打开哦</div>
+  <div class="count">
+    <div class="cell"><div class="num" id="d">--</div><div class="lab">天</div></div>
+    <div class="cell"><div class="num" id="h">--</div><div class="lab">时</div></div>
+    <div class="cell"><div class="num" id="m">--</div><div class="lab">分</div></div>
+    <div class="cell"><div class="num" id="s">--</div><div class="lab">秒</div></div>
+  </div>
+  <div class="lock">🔒 12月25日 00:01 准时开启</div>
+</div>
+
+<div id="videoBox">
+  <video id="film" src="gift-58159dbe.mp4" playsinline webkit-playsinline preload="auto" controls></video>
+</div>
+
+<script>
+  var UNLOCK = new Date('2025-12-25T00:01:00+08:00').getTime();
+  var film = document.getElementById('film');
+  var opened = false;
+  function pad(n){ return (n<10?'0':'')+n; }
+  function tick(){
+    var diff = UNLOCK - Date.now();
+    if (diff <= 0) { openGift(); return; }
+    var dd = Math.floor(diff/86400000);
+    var hh = Math.floor(diff%86400000/3600000);
+    var mm = Math.floor(diff%3600000/60000);
+    var ss = Math.floor(diff%60000/1000);
+    document.getElementById('d').textContent = dd;
+    document.getElementById('h').textContent = pad(hh);
+    document.getElementById('m').textContent = pad(mm);
+    document.getElementById('s').textContent = pad(ss);
+  }
+  function openGift(){
+    if (opened) return; opened = true;
+    document.getElementById('lockStage').style.display = 'none';
+    var box = document.getElementById('videoBox');
+    box.classList.add('show');
+    var p = film.play();
+    if (p && p.catch) { p.catch(function(){ /* 她點一下畫面即可播放 */ }); }
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ===== 愛心粉紅泡泡 =====
+  var snow = document.getElementById('snow'), sctx = snow.getContext('2d'), flakes = [];
+  function sizeSnow() {
+    snow.width = innerWidth; snow.height = innerHeight;
+    flakes = Array.from({length: 46}, function() {
+      return { x: Math.random()*snow.width, y: Math.random()*snow.height,
+               r: Math.random()*16+6, s: Math.random()*0.55+0.22,
+               drift: Math.random()*1.2, heart: Math.random() < 0.45,
+               a: Math.random()*0.35+0.18 };
+    });
+  }
+  function drawHeart(x, y, r, a) {
+    sctx.save(); sctx.translate(x, y); sctx.scale(r/16, r/16);
+    sctx.beginPath();
+    sctx.moveTo(0, 5);
+    sctx.bezierCurveTo(-11, -4, -6, -14, 0, -7);
+    sctx.bezierCurveTo(6, -14, 11, -4, 0, 5);
+    sctx.closePath();
+    sctx.fillStyle = 'rgba(255,77,141,' + a + ')'; sctx.fill();
+    sctx.restore();
+  }
+  sizeSnow(); addEventListener('resize', sizeSnow);
+  (function loop(t) {
+    sctx.clearRect(0, 0, snow.width, snow.height);
+    flakes.forEach(function(f) {
+      f.y -= f.s; f.x += Math.sin(t/1500 + f.drift*5) * 0.35;
+      if (f.y < -30) { f.y = snow.height + 30; f.x = Math.random()*snow.width; }
+      if (f.heart) { drawHeart(f.x, f.y, f.r, f.a); }
+      else {
+        sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 7);
+        sctx.strokeStyle = 'rgba(255,255,255,' + (f.a+0.25) + ')'; sctx.lineWidth = 1.6; sctx.stroke();
+        sctx.beginPath(); sctx.arc(f.x - f.r*0.35, f.y - f.r*0.35, f.r*0.22, 0, 7);
+        sctx.fillStyle = 'rgba(255,255,255,.75)'; sctx.fill();
+      }
+    });
+    requestAnimationFrame(loop);
+  })(0);
+</script>
+</body>
+</html>
