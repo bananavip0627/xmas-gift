@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>圣诞惊喜</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    background: linear-gradient(180deg,#2b1055 0%, #7597de 55%, #f8c8dc 100%);
+    overflow:hidden; color:#fff;
+  }
+  .snow { position:fixed; inset:0; pointer-events:none; z-index:5; }
+  .stage { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; z-index:2; }
+  h1 { font-size:22px; letter-spacing:4px; text-shadow:0 2px 12px rgba(0,0,0,.35); margin-bottom:8px; }
+  .hint { font-size:14px; opacity:.9; margin-bottom:20px; letter-spacing:2px; }
+  .card-wrap {
+    position:relative; width:min(86vw, 380px); aspect-ratio: 3/4.1;
+    border-radius:20px; overflow:hidden;
+    box-shadow:0 18px 50px rgba(20,0,40,.45);
+    background:#fff5f8;
+  }
+  .under {
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:
+      radial-gradient(circle at 20% 15%, #ffe3ef 0, transparent 45%),
+      radial-gradient(circle at 85% 80%, #e3f0ff 0, transparent 50%),
+      linear-gradient(160deg,#fff0f5, #ffeef7 45%, #eef4ff);
+  }
+  .under .tree { font-size:54px; }
+  .handwrite {
+    font-family:"Ma Shan Zheng","STXingkai","Xingkai SC","KaiTi","楷体",cursive;
+    font-size:56px; color:#c2436b; letter-spacing:6px; margin-top:14px;
+    text-shadow:0 2px 0 #ffd9e6;
+  }
+  .under .sub { margin-top:12px; font-size:13px; color:#a06a80; letter-spacing:3px; }
+  canvas#scratch { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+  .cover-label {
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    pointer-events:none; z-index:3; text-align:center;
+  }
+  .cover-label .big { font-size:30px; letter-spacing:6px; color:#fff; text-shadow:0 2px 10px rgba(120,20,60,.45); }
+  .cover-label .small { margin-top:10px; font-size:14px; letter-spacing:3px; color:#ffe9f2; }
+  #videoBox {
+    position:fixed; inset:0; background:#000; z-index:20; display:none;
+    align-items:center; justify-content:center; opacity:0; transition:opacity .8s ease;
+  }
+  #videoBox.show { display:flex; opacity:1; }
+  video { width:100%; height:100%; object-fit:contain; background:#000; }
+  .done-tip { position:absolute; left:0; right:0; bottom:-30px; text-align:center; font-size:13px; letter-spacing:2px; opacity:0; transition:opacity .5s; }
+  .done-tip.show { opacity:.95; }
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow"></canvas>
+
+<div class="stage">
+  <h1>🎄 圣诞快乐</h1>
+  <div class="hint">有一份惊喜，刮开看看</div>
+  <div class="card-wrap" id="cardWrap">
+    <div class="under">
+      <div class="tree">🎄</div>
+      <div class="handwrite">梦中见你</div>
+      <div class="sub">为你准备的圣诞礼物</div>
+    </div>
+    <canvas id="scratch"></canvas>
+    <div class="cover-label" id="coverLabel">
+      <div class="big">刮刮卡</div>
+      <div class="small">用手指刮开这一层</div>
+    </div>
+    <div class="done-tip" id="doneTip">✨ 惊喜马上开始 ✨</div>
+  </div>
+</div>
+
+<div id="videoBox">
+  <iframe id="film" src="" allowfullscreen="true" scrolling="no" border="0" frameborder="no" framespacing="0" style="width:100%;height:100%;border:0;"></iframe>
+</div>
+
+<script>
+  // ===== 影片連結（之後換成大陸雲盤的直連網址即可）=====
+  var VIDEO_URL = "https://player.bilibili.com/player.html?bvid=BV1TdScztE2K&page=1&autoplay=1";
+  var REVEAL_THRESHOLD = 0.55;   // 刮開 55% 視為完成
+  var PLAY_DELAY_MS = 1500;      // 完整刮開後 1.5 秒開始播放
+
+  var film = document.getElementById('film');
+
+  // ===== 刮刮卡 =====
+  var wrap = document.getElementById('cardWrap');
+  var cv = document.getElementById('scratch');
+  var ctx = cv.getContext('2d');
+  var revealed = false;
+
+  function sizeCanvas() {
+    var r = wrap.getBoundingClientRect();
+    cv.width = r.width; cv.height = r.height;
+    var g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+    g.addColorStop(0, '#e8b4c8'); g.addColorStop(.5, '#d98cb0'); g.addColorStop(1, '#c9a0dc');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    for (var i = 0; i < 260; i++) {
+      ctx.beginPath();
+      ctx.arc(Math.random()*cv.width, Math.random()*cv.height, Math.random()*2.2+0.6, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'destination-out';
+  }
+  sizeCanvas();
+
+  var drawing = false, last = null;
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+  function scratchTo(p) {
+    ctx.lineWidth = 52; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (last) { ctx.moveTo(last.x, last.y); } else { ctx.moveTo(p.x, p.y); }
+    ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p;
+  }
+  function scratchedRatio() {
+    var step = 24, data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    var clear = 0, total = 0;
+    for (var y = 0; y < cv.height; y += step) {
+      for (var x = 0; x < cv.width; x += step) {
+        total++;
+        if (data[(y * cv.width + x) * 4 + 3] === 0) clear++;
+      }
+    }
+    return clear / total;
+  }
+  function checkDone() {
+    if (revealed) return;
+    if (scratchedRatio() >= REVEAL_THRESHOLD) {
+      revealed = true;
+      document.getElementById('coverLabel').style.display = 'none';
+      cv.style.transition = 'opacity .6s'; cv.style.opacity = '0';
+      document.getElementById('doneTip').classList.add('show');
+      setTimeout(function() {
+        film.src = VIDEO_URL;
+        var box = document.getElementById('videoBox');
+        box.classList.add('show');
+      }, PLAY_DELAY_MS);
+    }
+  }
+  cv.addEventListener('touchstart', function(e){ drawing = true; last = null; scratchTo(pos(e)); e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchmove', function(e){ if (drawing) { scratchTo(pos(e)); checkDone(); } e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchend', function(){ drawing = false; last = null; checkDone(); });
+  cv.addEventListener('mousedown', function(e){ drawing = true; last = null; scratchTo(pos(e)); });
+  cv.addEventListener('mousemove', function(e){ if (drawing) { scratchTo(pos(e)); checkDone(); } });
+  cv.addEventListener('mouseup', function(){ drawing = false; last = null; checkDone(); });
+
+  // ===== 落雪 =====
+  var snow = document.getElementById('snow'), sctx = snow.getContext('2d'), flakes = [];
+  function sizeSnow() {
+    snow.width = innerWidth; snow.height = innerHeight;
+    flakes = Array.from({length: 90}, function() {
+      return { x: Math.random()*snow.width, y: Math.random()*snow.height,
+               r: Math.random()*2.4+0.8, s: Math.random()*0.9+0.35, drift: Math.random()*1.2 };
+    });
+  }
+  sizeSnow(); addEventListener('resize', sizeSnow);
+  (function loop(t) {
+    sctx.clearRect(0, 0, snow.width, snow.height);
+    sctx.fillStyle = 'rgba(255,255,255,.9)';
+    flakes.forEach(function(f) {
+      f.y += f.s; f.x += Math.sin(t/1400 + f.drift*5) * 0.4;
+      if (f.y > snow.height + 4) { f.y = -4; f.x = Math.random()*snow.width; }
+      sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 7); sctx.fill();
+    });
+    requestAnimationFrame(loop);
+  })(0);
+</script>
+</body>
+</html>
