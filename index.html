@@ -3,19 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>圣诞惊喜</title>
+<title>有一份惊喜</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
   body {
     font-family:"PingFang SC","Microsoft YaHei",sans-serif;
-    background: linear-gradient(180deg,#2b1055 0%, #7597de 55%, #f8c8dc 100%);
-    overflow:hidden; color:#fff;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,.85) 0, transparent 32%),
+      radial-gradient(circle at 88% 22%, rgba(255,183,213,.9) 0, transparent 38%),
+      radial-gradient(circle at 80% 92%, rgba(255,214,232,.95) 0, transparent 42%),
+      linear-gradient(180deg,#ffd3e6 0%, #ffb7d5 48%, #ff9ec7 100%);
+    overflow:hidden; color:#c2436b;
   }
   .snow { position:fixed; inset:0; pointer-events:none; z-index:5; }
   .stage { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; z-index:2; }
-  h1 { font-size:22px; letter-spacing:4px; text-shadow:0 2px 12px rgba(0,0,0,.35); margin-bottom:8px; }
-  .hint { font-size:14px; opacity:.9; margin-bottom:20px; letter-spacing:2px; }
+  h1 { font-size:24px; letter-spacing:4px; color:#d6336c; text-shadow:0 2px 0 rgba(255,255,255,.8), 0 4px 16px rgba(214,51,108,.25); margin-bottom:8px; }
+  .hint { font-size:14px; color:#b03060; opacity:.95; margin-bottom:20px; letter-spacing:2px; }
   .card-wrap {
     position:relative; width:min(86vw, 380px); aspect-ratio: 3/4.1;
     border-radius:20px; overflow:hidden;
@@ -29,7 +33,7 @@
       radial-gradient(circle at 85% 80%, #e3f0ff 0, transparent 50%),
       linear-gradient(160deg,#fff0f5, #ffeef7 45%, #eef4ff);
   }
-  .under .tree { font-size:54px; }
+  .under .tree { font-size:54px; filter:drop-shadow(0 6px 12px rgba(214,51,108,.35)); }
   .handwrite {
     font-family:"Ma Shan Zheng","STXingkai","Xingkai SC","KaiTi","楷体",cursive;
     font-size:56px; color:#c2436b; letter-spacing:6px; margin-top:14px;
@@ -49,21 +53,29 @@
   }
   #videoBox.show { display:flex; opacity:1; }
   video { width:100%; height:100%; object-fit:contain; background:#000; }
-  .done-tip { position:absolute; left:0; right:0; bottom:-30px; text-align:center; font-size:13px; letter-spacing:2px; opacity:0; transition:opacity .5s; }
+  .done-tip { position:absolute; left:0; right:0; bottom:-30px; text-align:center; font-size:13px; letter-spacing:2px; color:#d6336c; opacity:0; transition:opacity .5s; }
   .done-tip.show { opacity:.95; }
+  #playHint {
+    position:absolute; left:50%; bottom:26px; transform:translateX(-50%);
+    background:rgba(214,51,108,.92); color:#fff; font-size:15px; letter-spacing:2px;
+    padding:10px 22px; border-radius:999px; pointer-events:none; z-index:21;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); white-space:nowrap;
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:translateX(-50%) scale(1)} 50%{transform:translateX(-50%) scale(1.06)} }
 </style>
 </head>
 <body>
 <canvas class="snow" id="snow"></canvas>
 
 <div class="stage">
-  <h1>🎄 圣诞快乐</h1>
-  <div class="hint">有一份惊喜，刮开看看</div>
+  <h1>💗 有一份惊喜</h1>
+  <div class="hint">刮开看看，是为你准备的</div>
   <div class="card-wrap" id="cardWrap">
     <div class="under">
-      <div class="tree">🎄</div>
+      <div class="tree">💗</div>
       <div class="handwrite">梦中见你</div>
-      <div class="sub">为你准备的圣诞礼物</div>
+      <div class="sub">为你准备的礼物</div>
     </div>
     <canvas id="scratch"></canvas>
     <div class="cover-label" id="coverLabel">
@@ -75,12 +87,12 @@
 </div>
 
 <div id="videoBox">
-  <iframe id="film" src="" allowfullscreen="true" scrolling="no" border="0" frameborder="no" framespacing="0" style="width:100%;height:100%;border:0;"></iframe>
+  <video id="film" src="film.mp4" playsinline webkit-playsinline preload="auto" controls style="width:100%;height:100%;object-fit:contain;background:#000;"></video>
+  <div id="playHint">▶ 点一下播放，记得开声音 🔊</div>
 </div>
 
 <script>
-  // ===== 影片連結（之後換成大陸雲盤的直連網址即可）=====
-  var VIDEO_URL = "https://player.bilibili.com/player.html?isOutside=true&aid=117823854608567&bvid=BV1TdScztE2K&cid=44642010149&p=1&autoplay=1";
+  // ===== 影片：直接放在 GitHub Pages 同一個倉庫（film.mp4），不用外連播放器 =====
   var REVEAL_THRESHOLD = 0.55;   // 刮開 55% 視為完成
   var PLAY_DELAY_MS = 1500;      // 完整刮開後 1.5 秒開始播放
 
@@ -140,9 +152,10 @@
       cv.style.transition = 'opacity .6s'; cv.style.opacity = '0';
       document.getElementById('doneTip').classList.add('show');
       setTimeout(function() {
-        film.src = VIDEO_URL;
         var box = document.getElementById('videoBox');
         box.classList.add('show');
+        var p = film.play();
+        if (p && p.catch) { p.catch(function() { /* 被瀏覽器擋下時，她點一下畫面即可播放 */ }); }
       }, PLAY_DELAY_MS);
     }
   }
@@ -153,26 +166,49 @@
   cv.addEventListener('mousemove', function(e){ if (drawing) { scratchTo(pos(e)); checkDone(); } });
   cv.addEventListener('mouseup', function(){ drawing = false; last = null; checkDone(); });
 
-  // ===== 落雪 =====
+  // ===== 愛心粉紅泡泡（跟 QR 圖卡同風格）=====
   var snow = document.getElementById('snow'), sctx = snow.getContext('2d'), flakes = [];
   function sizeSnow() {
     snow.width = innerWidth; snow.height = innerHeight;
-    flakes = Array.from({length: 90}, function() {
+    flakes = Array.from({length: 46}, function() {
       return { x: Math.random()*snow.width, y: Math.random()*snow.height,
-               r: Math.random()*2.4+0.8, s: Math.random()*0.9+0.35, drift: Math.random()*1.2 };
+               r: Math.random()*16+6, s: Math.random()*0.55+0.22,
+               drift: Math.random()*1.2, heart: Math.random() < 0.45,
+               a: Math.random()*0.35+0.18 };
     });
+  }
+  function drawHeart(x, y, r, a) {
+    sctx.save(); sctx.translate(x, y); sctx.scale(r/16, r/16);
+    sctx.beginPath();
+    sctx.moveTo(0, 5);
+    sctx.bezierCurveTo(-11, -4, -6, -14, 0, -7);
+    sctx.bezierCurveTo(6, -14, 11, -4, 0, 5);
+    sctx.closePath();
+    sctx.fillStyle = 'rgba(255,77,141,' + a + ')'; sctx.fill();
+    sctx.restore();
   }
   sizeSnow(); addEventListener('resize', sizeSnow);
   (function loop(t) {
     sctx.clearRect(0, 0, snow.width, snow.height);
-    sctx.fillStyle = 'rgba(255,255,255,.9)';
     flakes.forEach(function(f) {
-      f.y += f.s; f.x += Math.sin(t/1400 + f.drift*5) * 0.4;
-      if (f.y > snow.height + 4) { f.y = -4; f.x = Math.random()*snow.width; }
-      sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 7); sctx.fill();
+      f.y -= f.s; f.x += Math.sin(t/1500 + f.drift*5) * 0.35;
+      if (f.y < -30) { f.y = snow.height + 30; f.x = Math.random()*snow.width; }
+      if (f.heart) { drawHeart(f.x, f.y, f.r, f.a); }
+      else {
+        sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 7);
+        sctx.strokeStyle = 'rgba(255,255,255,' + (f.a+0.25) + ')'; sctx.lineWidth = 1.6; sctx.stroke();
+        sctx.beginPath(); sctx.arc(f.x - f.r*0.35, f.y - f.r*0.35, f.r*0.22, 0, 7);
+        sctx.fillStyle = 'rgba(255,255,255,.75)'; sctx.fill();
+      }
     });
     requestAnimationFrame(loop);
   })(0);
+
+  // 影片開始播放後，收起提示
+  film.addEventListener('play', function() {
+    var h = document.getElementById('playHint');
+    if (h) h.style.display = 'none';
+  });
 </script>
 </body>
 </html>
