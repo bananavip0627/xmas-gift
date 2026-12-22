@@ -12,8 +12,7 @@
   h1 { text-align:center; font-size:20px; letter-spacing:3px; color:#b05c1e; margin:2px 0 2px; flex:none; }
   .sub { text-align:center; font-size:13px; color:#a07a4e; margin-bottom:8px; flex:none; }
   .stage-zone { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; }
-  .stage { position:relative; height:100%; max-width:100%; aspect-ratio:900/1199; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
-  @media (max-aspect-ratio: 3/5) { .stage { height:auto; width:100%; } }
+  .stage { position:relative; width:min(100%, calc((100dvh - 218px) * 0.7506)); aspect-ratio:900/1199; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
   .stage img.frame { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .22s ease; }
   .stage img.frame.on { opacity:1; }
   .food { position:absolute; border:none; background:transparent; padding:0; cursor:pointer; transform:translate(-50%,-50%); z-index:5; }
@@ -50,7 +49,7 @@
   <button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #f3cf9f;background:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 12px rgba(150,90,30,.15);">🔊</button>
   <div class="bubble" id="bubble">汪！桌上有饺子和汤圆，点一点喂她吃</div>
   <div class="bar-row"><div class="bar-label">元气</div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div class="bar-label" id="barPct">0%</div></div>
-  <div class="counts">饺子 <b id="cDum">0</b>/10 ・ 汤圆 <b id="cTan">0</b>/8</div>
+  <div class="counts">饺子 <b id="cDum">0</b>/6 ・ 汤圆 <b id="cTan">0</b>/4</div>
 </div>
 
 <div id="finale">
@@ -66,7 +65,7 @@
   var stage = document.getElementById('stage');
   var fa = document.getElementById('fa'), fb = document.getElementById('fb'), fc = document.getElementById('fc');
   [ 'scene-b.jpg', 'scene-c.jpg' ].forEach(function(s){ var i = new Image(); i.src = s; });
-  var DUM = 10, TAN = 8, TOTAL = DUM + TAN;
+  var DUM = 6, TAN = 4, TOTAL = DUM + TAN;
   var eaten = 0, dum = 0, tan = 0, busy = false;
   var bubble = document.getElementById('bubble');
   var lines = [
@@ -92,12 +91,12 @@
     return g;
   }
   // 依場景圖實測：盤子內圈中心 (412,643)、碗開口中心 (623,647)，食物嚴格排在內圈裡
-  var dumPos = [[362,622],[412,622],[462,622],[334,643],[388,643],[442,643],[492,643],[362,664],[412,664],[462,664]];
-  var tanPos = [[590,676,1,11.5],[624,674,0,11.5],[658,676,1,11.5],[568,689,0,13.5],[597,691,1,13.5],[626,692,0,13.5],[655,691,1,13.5],[684,689,0,13.5]];
+  var dumPos = [[372,630],[412,630],[452,630],[372,656],[412,656],[452,656]];
+  var tanPos = [[585,686,1,12.5],[611,687,0,12.5],[637,687,1,12.5],[663,686,0,12.5]];
   function placeFood() {
     dumPos.forEach(function(p) {
       var g = dumGroup();
-      g.setAttribute('transform', 'translate(' + (p[0]-31) + ',' + (p[1]-24) + ') scale(0.62)');
+      g.setAttribute('transform', 'translate(' + (p[0]-31) + ',' + (p[1]-33) + ') scale(0.62)');
       g.style.cursor = 'pointer'; g.style.filter = 'drop-shadow(0 2px 2px rgba(120,70,20,.3))';
       g.addEventListener('click', function() { eat(g, 'dum', p[0], p[1], dumHTML()); });
       layer.appendChild(g);
@@ -113,6 +112,68 @@
   function dumHTML() { return '<svg viewBox="0 0 100 100"><path d="M12 62 Q14 38 50 36 Q86 38 88 62 Q88 76 72 78 L28 78 Q12 76 12 62 Z" fill="#f7e3bd" stroke="#dfb877" stroke-width="3"/><path d="M28 40 Q33 30 40 39 M43 37 Q48 27 55 36 M60 38 Q66 29 72 39" fill="none" stroke="#dfb877" stroke-width="4" stroke-linecap="round"/></svg>'; }
   function tanHTML(pink) { return '<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="' + (pink ? '#ffb7c9' : '#fffdf6') + '" stroke="#e3cfa8" stroke-width="2"/><ellipse cx="38" cy="38" rx="10" ry="7" fill="#ffffff" opacity=".85"/></svg>'; }
   placeFood();
+
+  // ---- 音效與音樂（程式合成） ----
+  var AC = null, musicOn = true, musicTimer = null, mi = 0;
+  function ac() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(freq, t0, dur, vol, type) {
+    if (!AC) return;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+    if ((type || 'sine') === 'sine') {
+      var o2 = AC.createOscillator(), g2 = AC.createGain();
+      o2.type = 'sine'; o2.frequency.value = freq * 3;
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(vol * 0.25, t0 + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.4);
+      o2.connect(g2); g2.connect(AC.destination);
+      o2.start(t0); o2.stop(t0 + dur);
+    }
+  }
+  function sfxBite() { if (!ac()) return; var t = AC.currentTime; tone(700, t, 0.1, 0.28); tone(990, t + 0.06, 0.12, 0.24); }
+  function chewThump(t, f) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.32, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 0.14);
+  }
+  function sfxChew() { if (!ac()) return; var t = AC.currentTime; chewThump(t, 340); chewThump(t + 0.17, 300); chewThump(t + 0.34, 325); chewThump(t + 0.55, 285); }
+  function barkOnce(t) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(190, t + 0.1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.15, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + 0.16);
+  }
+  function sfxBark() { if (!ac()) return; var t = AC.currentTime; barkOnce(t); barkOnce(t + 0.19); }
+  function sfxWin() { if (!ac()) return; var t = AC.currentTime; [523,659,784,1047,784,1047].forEach(function(f, i){ tone(f, t + i * 0.13, 0.5, 0.16); }); }
+  var melody = [659,784,880,784, 659,587,659,523, 587,659,784,659, 880,784,659,587,
+                659,784,880,1047, 988,880,784,659, 587,659,523,587, 659,0,523,0];
+  function musicTick() {
+    if (!musicOn || !AC) return;
+    var f = melody[mi % melody.length]; mi++;
+    if (f) tone(f, AC.currentTime, 1.1, 0.085);
+    musicTimer = setTimeout(musicTick, 430);
+  }
+  function startMusic() { if (ac() && !musicTimer) musicTick(); }
 
   function showFrame(f) {
     [fa, fb, fc].forEach(function(x){ x.classList.remove('on'); });
@@ -144,12 +205,13 @@
       setTimeout(function(){ puff.remove(); }, 1000);
     }, 780);
     setTimeout(function(){ showFrame(fa); busy = false; }, 1500);
+    if (eaten === 0 || eaten === Math.floor(TOTAL / 2)) setTimeout(sfxBark, 350);
     eaten++; if (kind === 'dum') { dum++; document.getElementById('cDum').textContent = dum; } else { tan++; document.getElementById('cTan').textContent = tan; }
     var pct = Math.round(eaten / TOTAL * 100);
     document.getElementById('barFill').style.width = pct + '%';
     document.getElementById('barPct').textContent = pct + '%';
     bubble.textContent = lines[Math.min(lines.length - 1, Math.floor(eaten / TOTAL * lines.length))];
-    if (eaten === TOTAL) setTimeout(function() { sfxWin(); document.getElementById('finale').classList.add('show'); }, 1800);
+    if (eaten === TOTAL) setTimeout(function() { sfxBark(); sfxWin(); document.getElementById('finale').classList.add('show'); }, 1800);
   }
   document.getElementById('muteBtn').addEventListener('click', function() {
     musicOn = !musicOn;
