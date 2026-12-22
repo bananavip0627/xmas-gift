@@ -9,24 +9,25 @@
   html, body { height:100%; }
   body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(180deg,#fdf3e3,#fbe8d3); color:#7a4a21; height:100dvh; overflow:hidden; touch-action:manipulation; }
   .wrap { max-width:480px; margin:0 auto; padding:10px 12px 14px; height:100%; display:flex; flex-direction:column; }
-  h1 { text-align:center; font-size:20px; letter-spacing:3px; color:#b05c1e; margin:2px 0 2px; flex:none; }
+  h1 { text-align:center; font-size:20px; letter-spacing:3px; color:#b05c1e; margin:2px 0; flex:none; }
   .sub { text-align:center; font-size:13px; color:#a07a4e; margin-bottom:8px; flex:none; }
   .stage-zone { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; }
   .stage { position:relative; width:min(100%, calc((100dvh - 218px) * 0.7506)); aspect-ratio:900/1199; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
   .stage img.frame { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .22s ease; }
   .stage img.frame.on { opacity:1; }
-  .food { position:absolute; border:none; background:transparent; padding:0; cursor:pointer; transform:translate(-50%,-50%); z-index:5; }
-  .food svg { width:100%; height:100%; filter:drop-shadow(0 2px 3px rgba(120,70,20,.35)); display:block; }
-  .food.eaten { visibility:hidden; pointer-events:none; }
-  .fly { position:absolute; z-index:9; pointer-events:none; transform:translate(-50%,-50%); transition:all .5s cubic-bezier(.3,.7,.4,1); }
+  .zone { position:absolute; border:none; background:transparent; cursor:pointer; z-index:6; border-radius:50%; }
+  .zone::after { content:''; position:absolute; inset:6%; border-radius:50%; border:3px solid rgba(255,150,80,.0); animation:pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { border-color:rgba(255,150,80,0); transform:scale(.96);} 50% { border-color:rgba(255,150,80,.55); transform:scale(1.02);} }
+  .zone.done { display:none; }
+  .puff { position:absolute; z-index:10; pointer-events:none; font-size:20px; transform:translate(-50%,-50%); animation:puffUp 1s ease-out forwards; }
+  @keyframes puffUp { 0%{opacity:0; margin-top:6px;} 25%{opacity:1;} 100%{opacity:0; margin-top:-40px;} }
   .bubble { flex:none; background:#fff; border:2px solid #f3cf9f; border-radius:16px; padding:10px 14px; font-size:15px; color:#8a5a24; text-align:center; margin:14px 6px 12px; box-shadow:0 4px 14px rgba(150,90,30,.08); min-height:24px; }
   .bar-row { flex:none; display:flex; align-items:center; gap:10px; margin:0 6px 6px; }
   .bar-label { font-size:13px; color:#b05c1e; letter-spacing:2px; white-space:nowrap; }
   .bar { flex:1; height:16px; background:#f7e3c2; border-radius:999px; overflow:hidden; box-shadow:inset 0 2px 5px rgba(150,90,30,.18); }
   .bar-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb35c,#ff7e47); transition:width .45s ease; }
   .counts { flex:none; text-align:center; font-size:13px; color:#a07a4e; }
-  .puff { position:absolute; z-index:10; pointer-events:none; font-size:20px; transform:translate(-50%,-50%); animation:puffUp 1s ease-out forwards; }
-  @keyframes puffUp { 0%{opacity:0; margin-top:6px;} 25%{opacity:1;} 100%{opacity:0; margin-top:-40px;} }
+  #muteBtn { position:fixed; top:10px; right:10px; z-index:50; width:40px; height:40px; border-radius:50%; border:2px solid #f3cf9f; background:#fff; font-size:18px; cursor:pointer; box-shadow:0 4px 12px rgba(150,90,30,.15); }
   #finale { position:fixed; inset:0; background:rgba(70,35,5,.45); display:none; align-items:center; justify-content:center; z-index:60; padding:22px; }
   #finale.show { display:flex; }
   .card { background:linear-gradient(180deg,#fffaf1,#ffefd9); border-radius:22px; padding:26px 22px; max-width:400px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.3); }
@@ -39,18 +40,27 @@
 <body>
 <div class="wrap">
   <h1>冬至，请你吃</h1>
-  <div class="sub">点一点桌上的饺子和汤圆，喂她吃</div>
-  <div class="stage-zone"><div class="stage" id="stage">
-    <img class="frame on" id="fa" src="scene-a.jpg" alt="">
-    <img class="frame" id="fb" src="scene-b.jpg" alt="">
-    <img class="frame" id="fc" src="scene-c.jpg" alt="">
-    <svg id="foodLayer" viewBox="0 0 900 1199" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:5;"></svg>
-  </div></div>
-  <button id="muteBtn" style="position:fixed;top:10px;right:10px;z-index:50;width:40px;height:40px;border-radius:50%;border:2px solid #f3cf9f;background:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 12px rgba(150,90,30,.15);">🔊</button>
+  <div class="sub">点一点桌上的盘子和碗，喂她吃</div>
+  <div class="stage-zone">
+    <div class="stage" id="stage">
+      <img class="frame on" id="fFull" src="dongzhi.jpg" alt="">
+      <img class="frame" id="fHalf" src="half.jpg" alt="">
+      <img class="frame" id="fEmpty" src="scene-a.jpg" alt="">
+      <img class="frame" id="fEat" src="eat2.jpg" alt="">
+      <img class="frame" id="fChew" src="chew2.jpg" alt="">
+      <button class="zone" id="zonePlate" style="left:24%;top:47%;width:44%;height:13%;" aria-label="饺子"></button>
+      <button class="zone" id="zoneBowl" style="left:56%;top:51%;width:26%;height:10.5%;" aria-label="汤圆"></button>
+    </div>
+  </div>
+  <button id="muteBtn">🔊</button>
   <div class="bubble" id="bubble">汪！桌上有饺子和汤圆，点一点喂她吃</div>
   <div class="bar-row"><div class="bar-label">元气</div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div class="bar-label" id="barPct">0%</div></div>
   <div class="counts">饺子 <b id="cDum">0</b>/6 ・ 汤圆 <b id="cTan">0</b>/4</div>
 </div>
+
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+<audio id="sChew" src="chew.mp3" preload="auto"></audio>
+<audio id="sBark" src="bark.mp3" preload="auto"></audio>
 
 <div id="finale">
   <div class="card">
@@ -63,11 +73,13 @@
 
 <script>
   var stage = document.getElementById('stage');
-  var fa = document.getElementById('fa'), fb = document.getElementById('fb'), fc = document.getElementById('fc');
-  [ 'scene-b.jpg', 'scene-c.jpg' ].forEach(function(s){ var i = new Image(); i.src = s; });
+  var frames = { full: document.getElementById('fFull'), half: document.getElementById('fHalf'), empty: document.getElementById('fEmpty'), eat: document.getElementById('fEat'), chew: document.getElementById('fChew') };
+  ['half.jpg','scene-a.jpg','eat2.jpg','chew2.jpg'].forEach(function(s){ var i = new Image(); i.src = s; });
   var DUM = 6, TAN = 4, TOTAL = DUM + TAN;
-  var eaten = 0, dum = 0, tan = 0, busy = false;
+  var eaten = 0, dum = 0, tan = 0, busy = false, muted = false, started = false;
   var bubble = document.getElementById('bubble');
+  var bgm = document.getElementById('bgm'), sChew = document.getElementById('sChew'), sBark = document.getElementById('sBark');
+  bgm.volume = 0.45; sChew.volume = 0.9; sBark.volume = 0.55;
   var lines = [
     '汪！桌上有饺子和汤圆，点一点喂她吃',
     '对，就是这样，她吃到了',
@@ -77,146 +89,48 @@
     '再吃一点，元气在回来啦',
     '最后一口了，她最棒了'
   ];
-  var NS = 'http://www.w3.org/2000/svg';
-  var layer = document.getElementById('foodLayer');
-  function dumGroup() {
-    var g = document.createElementNS(NS, 'g');
-    g.innerHTML = '<path d="M12 62 Q14 38 50 36 Q86 38 88 62 Q88 76 72 78 L28 78 Q12 76 12 62 Z" fill="#f7e3bd" stroke="#dfb877" stroke-width="3"/><path d="M28 40 Q33 30 40 39 M43 37 Q48 27 55 36 M60 38 Q66 29 72 39" fill="none" stroke="#dfb877" stroke-width="4" stroke-linecap="round"/><ellipse cx="36" cy="60" rx="7" ry="4" fill="#fdf3da" opacity=".8"/>';
-    return g;
+  function play(a) { if (muted || !a) return; try { a.currentTime = 0; a.play(); } catch(e) {} }
+  function startAudio() {
+    if (started) return; started = true;
+    if (!muted) { try { bgm.play(); } catch(e) {} }
   }
-  function tanGroup(pink, r) {
-    var g = document.createElementNS(NS, 'g');
-    var fill = pink ? '#ffb7c9' : '#fffdf6';
-    g.innerHTML = '<circle cx="0" cy="0" r="' + r + '" fill="' + fill + '" stroke="#e3cfa8" stroke-width="1.6"/><ellipse cx="' + (-r*0.32) + '" cy="' + (-r*0.36) + '" rx="' + (r*0.36) + '" ry="' + (r*0.24) + '" fill="#ffffff" opacity=".85"/>';
-    return g;
-  }
-  // 依場景圖實測：盤子內圈中心 (412,643)、碗開口中心 (623,647)，食物嚴格排在內圈裡
-  var dumPos = [[372,630],[412,630],[452,630],[372,656],[412,656],[452,656]];
-  var tanPos = [[585,686,1,12.5],[611,687,0,12.5],[637,687,1,12.5],[663,686,0,12.5]];
-  function placeFood() {
-    dumPos.forEach(function(p) {
-      var g = dumGroup();
-      g.setAttribute('transform', 'translate(' + (p[0]-31) + ',' + (p[1]-33) + ') scale(0.62)');
-      g.style.cursor = 'pointer'; g.style.filter = 'drop-shadow(0 2px 2px rgba(120,70,20,.3))';
-      g.addEventListener('click', function() { eat(g, 'dum', p[0], p[1], dumHTML()); });
-      layer.appendChild(g);
-    });
-    tanPos.forEach(function(p) {
-      var g = tanGroup(p[2] === 1, p[3]);
-      g.setAttribute('transform', 'translate(' + p[0] + ',' + p[1] + ')');
-      g.style.cursor = 'pointer'; g.style.filter = 'drop-shadow(0 2px 2px rgba(120,70,20,.3))';
-      g.addEventListener('click', function() { eat(g, 'tan', p[0], p[1], tanHTML(p[2] === 1)); });
-      layer.appendChild(g);
-    });
-  }
-  function dumHTML() { return '<svg viewBox="0 0 100 100"><path d="M12 62 Q14 38 50 36 Q86 38 88 62 Q88 76 72 78 L28 78 Q12 76 12 62 Z" fill="#f7e3bd" stroke="#dfb877" stroke-width="3"/><path d="M28 40 Q33 30 40 39 M43 37 Q48 27 55 36 M60 38 Q66 29 72 39" fill="none" stroke="#dfb877" stroke-width="4" stroke-linecap="round"/></svg>'; }
-  function tanHTML(pink) { return '<svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="36" fill="' + (pink ? '#ffb7c9' : '#fffdf6') + '" stroke="#e3cfa8" stroke-width="2"/><ellipse cx="38" cy="38" rx="10" ry="7" fill="#ffffff" opacity=".85"/></svg>'; }
-  placeFood();
-
-  // ---- 音效與音樂（程式合成） ----
-  var AC = null, musicOn = true, musicTimer = null, mi = 0;
-  function ac() {
-    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
-    if (AC && AC.state === 'suspended') AC.resume();
-    return AC;
-  }
-  function tone(freq, t0, dur, vol, type) {
-    if (!AC) return;
-    var o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t0); o.stop(t0 + dur + 0.05);
-    if ((type || 'sine') === 'sine') {
-      var o2 = AC.createOscillator(), g2 = AC.createGain();
-      o2.type = 'sine'; o2.frequency.value = freq * 3;
-      g2.gain.setValueAtTime(0.0001, t0);
-      g2.gain.exponentialRampToValueAtTime(vol * 0.25, t0 + 0.01);
-      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.4);
-      o2.connect(g2); g2.connect(AC.destination);
-      o2.start(t0); o2.stop(t0 + dur);
-    }
-  }
-  function sfxBite() { if (!ac()) return; var t = AC.currentTime; tone(700, t, 0.1, 0.28); tone(990, t + 0.06, 0.12, 0.24); }
-  function chewThump(t, f) {
-    var o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(f, t);
-    o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.09);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.32, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t); o.stop(t + 0.14);
-  }
-  function sfxChew() { if (!ac()) return; var t = AC.currentTime; chewThump(t, 340); chewThump(t + 0.17, 300); chewThump(t + 0.34, 325); chewThump(t + 0.55, 285); }
-  function barkOnce(t) {
-    var o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(520, t);
-    o.frequency.exponentialRampToValueAtTime(190, t + 0.1);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.15, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t); o.stop(t + 0.16);
-  }
-  function sfxBark() { if (!ac()) return; var t = AC.currentTime; barkOnce(t); barkOnce(t + 0.19); }
-  function sfxWin() { if (!ac()) return; var t = AC.currentTime; [523,659,784,1047,784,1047].forEach(function(f, i){ tone(f, t + i * 0.13, 0.5, 0.16); }); }
-  var melody = [659,784,880,784, 659,587,659,523, 587,659,784,659, 880,784,659,587,
-                659,784,880,1047, 988,880,784,659, 587,659,523,587, 659,0,523,0];
-  function musicTick() {
-    if (!musicOn || !AC) return;
-    var f = melody[mi % melody.length]; mi++;
-    if (f) tone(f, AC.currentTime, 1.1, 0.085);
-    musicTimer = setTimeout(musicTick, 430);
-  }
-  function startMusic() { if (ac() && !musicTimer) musicTick(); }
-
+  function baseFrame() { return eaten >= 8 ? frames.empty : (eaten >= 4 ? frames.half : frames.full); }
   function showFrame(f) {
-    [fa, fb, fc].forEach(function(x){ x.classList.remove('on'); });
+    Object.keys(frames).forEach(function(k){ frames[k].classList.remove('on'); });
     f.classList.add('on');
   }
-  function eat(node, kind, px, py, html) {
-    if (busy || node.dataset.eaten) return;
-    busy = true;
-    startMusic(); sfxBite();
-    node.dataset.eaten = '1'; node.style.visibility = 'hidden'; node.style.pointerEvents = 'none';
-    var fly = document.createElement('div');
-    fly.className = 'fly'; fly.innerHTML = html;
-    fly.style.left = (px / 900 * 100) + '%';
-    fly.style.top = (py / 1199 * 100) + '%';
-    fly.style.width = '9%'; fly.style.aspectRatio = '1/1';
-    stage.appendChild(fly);
-    requestAnimationFrame(function() {
-      fly.style.left = '41%'; fly.style.top = '28.5%';
-      fly.style.transform = 'translate(-50%,-50%) scale(.4) rotate(12deg)';
-      fly.style.opacity = '0';
-    });
-    setTimeout(function(){ showFrame(fb); }, 260);
+  function eat(kind) {
+    if (busy) return;
+    if (kind === 'dum' && dum >= DUM) { bubble.textContent = '饺子吃完啦，碗里还有汤圆'; play(sBark); return; }
+    if (kind === 'tan' && tan >= TAN) { bubble.textContent = '汤圆吃完啦，盘子里还有饺子'; play(sBark); return; }
+    busy = true; startAudio();
+    if (eaten === 0) setTimeout(function(){ play(sBark); }, 300);
+    setTimeout(function(){ showFrame(frames.eat); }, 200);
     setTimeout(function(){
-      fly.remove(); showFrame(fc); sfxChew();
+      showFrame(frames.chew); play(sChew);
       var puff = document.createElement('div');
       puff.className = 'puff'; puff.textContent = '💗';
       puff.style.left = '41%'; puff.style.top = '26%';
       stage.appendChild(puff);
       setTimeout(function(){ puff.remove(); }, 1000);
-    }, 780);
-    setTimeout(function(){ showFrame(fa); busy = false; }, 1500);
-    if (eaten === 0 || eaten === Math.floor(TOTAL / 2)) setTimeout(sfxBark, 350);
-    eaten++; if (kind === 'dum') { dum++; document.getElementById('cDum').textContent = dum; } else { tan++; document.getElementById('cTan').textContent = tan; }
+    }, 750);
+    if (kind === 'dum') { dum++; document.getElementById('cDum').textContent = dum; if (dum >= DUM) document.getElementById('zonePlate').classList.add('done'); }
+    else { tan++; document.getElementById('cTan').textContent = tan; if (tan >= TAN) document.getElementById('zoneBowl').classList.add('done'); }
+    eaten++;
     var pct = Math.round(eaten / TOTAL * 100);
     document.getElementById('barFill').style.width = pct + '%';
     document.getElementById('barPct').textContent = pct + '%';
     bubble.textContent = lines[Math.min(lines.length - 1, Math.floor(eaten / TOTAL * lines.length))];
-    if (eaten === TOTAL) setTimeout(function() { sfxBark(); sfxWin(); document.getElementById('finale').classList.add('show'); }, 1800);
+    if (eaten === Math.floor(TOTAL / 2)) setTimeout(function(){ play(sBark); }, 1700);
+    setTimeout(function(){ showFrame(baseFrame()); busy = false; }, 1500);
+    if (eaten === TOTAL) setTimeout(function(){ play(sBark); document.getElementById('finale').classList.add('show'); }, 2100);
   }
+  document.getElementById('zonePlate').addEventListener('click', function(){ eat('dum'); });
+  document.getElementById('zoneBowl').addEventListener('click', function(){ eat('tan'); });
   document.getElementById('muteBtn').addEventListener('click', function() {
-    musicOn = !musicOn;
-    this.textContent = musicOn ? '🔊' : '🔇';
-    if (musicOn) { startMusic(); } else if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    muted = !muted;
+    this.textContent = muted ? '🔇' : '🔊';
+    if (muted) { bgm.pause(); } else if (started) { try { bgm.play(); } catch(e) {} }
   });
   document.getElementById('teaBtn').addEventListener('click', function() {
     this.style.display = 'none';
