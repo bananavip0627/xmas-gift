@@ -12,13 +12,12 @@
   h1 { text-align:center; font-size:20px; letter-spacing:3px; color:#b05c1e; margin:2px 0; flex:none; }
   .sub { text-align:center; font-size:13px; color:#a07a4e; margin-bottom:8px; flex:none; }
   .stage-zone { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; }
-  .stage { position:relative; width:min(100%, calc((100dvh - 218px) * 0.7506)); aspect-ratio:900/1199; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
-  .stage img.frame { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .22s ease; }
-  .stage img.frame.on { opacity:1; }
+  .stage { position:relative; width:min(100%, calc((100dvh - 218px) * 0.7506)); aspect-ratio:900/1199; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; transition:transform .09s ease; }
+  .stage img.frame { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .zone { position:absolute; border:none; background:transparent; cursor:pointer; z-index:6; border-radius:50%; }
-  .zone::after { content:''; position:absolute; inset:6%; border-radius:50%; border:3px solid rgba(255,150,80,.0); animation:pulse 2.2s ease-in-out infinite; }
+  .zone::after { content:''; position:absolute; inset:6%; border-radius:50%; border:3px solid rgba(255,150,80,0); }
+  .zone.hint::after { animation:pulse 2.2s ease-in-out infinite; }
   @keyframes pulse { 0%,100% { border-color:rgba(255,150,80,0); transform:scale(.96);} 50% { border-color:rgba(255,150,80,.55); transform:scale(1.02);} }
-  .zone.done { display:none; }
   .puff { position:absolute; z-index:10; pointer-events:none; font-size:20px; transform:translate(-50%,-50%); animation:puffUp 1s ease-out forwards; }
   @keyframes puffUp { 0%{opacity:0; margin-top:6px;} 25%{opacity:1;} 100%{opacity:0; margin-top:-40px;} }
   .bubble { flex:none; background:#fff; border:2px solid #f3cf9f; border-radius:16px; padding:10px 14px; font-size:15px; color:#8a5a24; text-align:center; margin:14px 6px 12px; box-shadow:0 4px 14px rgba(150,90,30,.08); min-height:24px; }
@@ -43,19 +42,15 @@
   <div class="sub">点一点桌上的盘子和碗，喂她吃</div>
   <div class="stage-zone">
     <div class="stage" id="stage">
-      <img class="frame on" id="fFull" src="dongzhi.jpg" alt="">
-      <img class="frame" id="fHalf" src="half.jpg" alt="">
-      <img class="frame" id="fEmpty" src="scene-a.jpg" alt="">
-      <img class="frame" id="fEat" src="eat2.jpg" alt="">
-      <img class="frame" id="fChew" src="chew2.jpg" alt="">
-      <button class="zone" id="zonePlate" style="left:24%;top:47%;width:44%;height:13%;" aria-label="饺子"></button>
-      <button class="zone" id="zoneBowl" style="left:56%;top:51%;width:26%;height:10.5%;" aria-label="汤圆"></button>
+      <img class="frame" id="fMain" src="f0.jpg" alt="">
+      <button class="zone" id="zonePlate" style="left:25%;top:57%;width:40%;height:17%;" aria-label="饺子"></button>
+      <button class="zone" id="zoneBowl" style="left:60%;top:66%;width:24%;height:11%;" aria-label="汤圆"></button>
     </div>
   </div>
   <button id="muteBtn">🔊</button>
   <div class="bubble" id="bubble">汪！桌上有饺子和汤圆，点一点喂她吃</div>
   <div class="bar-row"><div class="bar-label">元气</div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div class="bar-label" id="barPct">0%</div></div>
-  <div class="counts">饺子 <b id="cDum">0</b>/6 ・ 汤圆 <b id="cTan">0</b>/4</div>
+  <div class="counts">饺子 <b id="cDum">0</b>/7 ・ 汤圆 <b id="cTan">0</b>/4</div>
 </div>
 
 <audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
@@ -73,13 +68,14 @@
 
 <script>
   var stage = document.getElementById('stage');
-  var frames = { full: document.getElementById('fFull'), half: document.getElementById('fHalf'), empty: document.getElementById('fEmpty'), eat: document.getElementById('fEat'), chew: document.getElementById('fChew') };
-  ['half.jpg','scene-a.jpg','eat2.jpg','chew2.jpg'].forEach(function(s){ var i = new Image(); i.src = s; });
-  var DUM = 6, TAN = 4, TOTAL = DUM + TAN;
-  var eaten = 0, dum = 0, tan = 0, busy = false, muted = false, started = false;
+  var fMain = document.getElementById('fMain');
+  for (var i = 0; i <= 11; i++) { var im = new Image(); im.src = 'f' + i + '.jpg'; }
+  var SEQ = ['D','T','D','D','T','D','T','D','D','T','D'];
+  var TOTAL = 11;
+  var step = 0, dum = 0, tan = 0, busy = false, muted = false, started = false;
   var bubble = document.getElementById('bubble');
   var bgm = document.getElementById('bgm'), sChew = document.getElementById('sChew'), sBark = document.getElementById('sBark');
-  bgm.volume = 0.45; sChew.volume = 0.9; sBark.volume = 0.55;
+  bgm.volume = 0.15; sChew.volume = 0.35; sBark.volume = 0.3;
   var lines = [
     '汪！桌上有饺子和汤圆，点一点喂她吃',
     '对，就是这样，她吃到了',
@@ -94,39 +90,38 @@
     if (started) return; started = true;
     if (!muted) { try { bgm.play(); } catch(e) {} }
   }
-  function baseFrame() { return eaten >= 8 ? frames.empty : (eaten >= 4 ? frames.half : frames.full); }
-  function showFrame(f) {
-    Object.keys(frames).forEach(function(k){ frames[k].classList.remove('on'); });
-    f.classList.add('on');
+  function updateHint() {
+    document.getElementById('zonePlate').classList.toggle('hint', step < TOTAL && SEQ[step] === 'D');
+    document.getElementById('zoneBowl').classList.toggle('hint', step < TOTAL && SEQ[step] === 'T');
   }
-  function eat(kind) {
-    if (busy) return;
-    if (kind === 'dum' && dum >= DUM) { bubble.textContent = '饺子吃完啦，碗里还有汤圆'; play(sBark); return; }
-    if (kind === 'tan' && tan >= TAN) { bubble.textContent = '汤圆吃完啦，盘子里还有饺子'; play(sBark); return; }
+  function eat() {
+    if (busy || step >= TOTAL) return;
     busy = true; startAudio();
-    if (eaten === 0) setTimeout(function(){ play(sBark); }, 300);
-    setTimeout(function(){ showFrame(frames.eat); }, 200);
-    setTimeout(function(){
-      showFrame(frames.chew); play(sChew);
-      var puff = document.createElement('div');
-      puff.className = 'puff'; puff.textContent = '💗';
-      puff.style.left = '41%'; puff.style.top = '26%';
-      stage.appendChild(puff);
-      setTimeout(function(){ puff.remove(); }, 1000);
-    }, 750);
-    if (kind === 'dum') { dum++; document.getElementById('cDum').textContent = dum; if (dum >= DUM) document.getElementById('zonePlate').classList.add('done'); }
-    else { tan++; document.getElementById('cTan').textContent = tan; if (tan >= TAN) document.getElementById('zoneBowl').classList.add('done'); }
-    eaten++;
-    var pct = Math.round(eaten / TOTAL * 100);
+    var kind = SEQ[step];
+    step++;
+    if (kind === 'D') { dum++; document.getElementById('cDum').textContent = dum; }
+    else { tan++; document.getElementById('cTan').textContent = tan; }
+    fMain.src = 'f' + step + '.jpg';
+    stage.style.transform = 'scale(.982)';
+    setTimeout(function(){ stage.style.transform = 'scale(1)'; }, 95);
+    play(sChew);
+    if (step === 1 || step === 6) setTimeout(function(){ play(sBark); }, 350);
+    var puff = document.createElement('div');
+    puff.className = 'puff'; puff.textContent = '💗';
+    puff.style.left = (kind === 'D' ? '45%' : '72%');
+    puff.style.top = (kind === 'D' ? '60%' : '68%');
+    stage.appendChild(puff);
+    setTimeout(function(){ puff.remove(); }, 1000);
+    var pct = Math.round(step / TOTAL * 100);
     document.getElementById('barFill').style.width = pct + '%';
     document.getElementById('barPct').textContent = pct + '%';
-    bubble.textContent = lines[Math.min(lines.length - 1, Math.floor(eaten / TOTAL * lines.length))];
-    if (eaten === Math.floor(TOTAL / 2)) setTimeout(function(){ play(sBark); }, 1700);
-    setTimeout(function(){ showFrame(baseFrame()); busy = false; }, 1500);
-    if (eaten === TOTAL) setTimeout(function(){ play(sBark); document.getElementById('finale').classList.add('show'); }, 2100);
+    bubble.textContent = lines[Math.min(lines.length - 1, Math.floor(step / TOTAL * lines.length))];
+    updateHint();
+    setTimeout(function(){ busy = false; }, 220);
+    if (step >= TOTAL) setTimeout(function(){ play(sBark); document.getElementById('finale').classList.add('show'); }, 700);
   }
-  document.getElementById('zonePlate').addEventListener('click', function(){ eat('dum'); });
-  document.getElementById('zoneBowl').addEventListener('click', function(){ eat('tan'); });
+  document.getElementById('zonePlate').addEventListener('click', eat);
+  document.getElementById('zoneBowl').addEventListener('click', eat);
   document.getElementById('muteBtn').addEventListener('click', function() {
     muted = !muted;
     this.textContent = muted ? '🔇' : '🔊';
@@ -136,6 +131,7 @@
     this.style.display = 'none';
     document.getElementById('teaDone').style.display = 'block';
   });
+  updateHint();
 </script>
 </body>
 </html>
