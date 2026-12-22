@@ -6,23 +6,26 @@
 <title>冬至，请你吃</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(180deg,#fdf3e3,#fbe8d3); color:#7a4a21; min-height:100vh; touch-action:manipulation; }
-  .wrap { max-width:480px; margin:0 auto; padding:12px 12px 30px; }
-  h1 { text-align:center; font-size:21px; letter-spacing:3px; color:#b05c1e; margin:6px 0 4px; }
-  .sub { text-align:center; font-size:13px; color:#a07a4e; margin-bottom:10px; }
-  .stage { position:relative; width:100%; aspect-ratio:3/4; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
+  html, body { height:100%; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(180deg,#fdf3e3,#fbe8d3); color:#7a4a21; height:100dvh; overflow:hidden; touch-action:manipulation; }
+  .wrap { max-width:480px; margin:0 auto; padding:10px 12px 14px; height:100%; display:flex; flex-direction:column; }
+  h1 { text-align:center; font-size:20px; letter-spacing:3px; color:#b05c1e; margin:2px 0 2px; flex:none; }
+  .sub { text-align:center; font-size:13px; color:#a07a4e; margin-bottom:8px; flex:none; }
+  .stage-zone { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .stage { position:relative; height:100%; max-width:100%; aspect-ratio:3/4; border-radius:18px; overflow:hidden; box-shadow:0 12px 34px rgba(150,90,30,.22); background:#f7e8d2; }
+  @media (max-aspect-ratio: 3/5) { .stage { height:auto; width:100%; } }
   .stage img.frame { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .22s ease; }
   .stage img.frame.on { opacity:1; }
   .food { position:absolute; border:none; background:transparent; padding:0; cursor:pointer; transform:translate(-50%,-50%); z-index:5; }
   .food svg { width:100%; height:100%; filter:drop-shadow(0 2px 3px rgba(120,70,20,.35)); display:block; }
   .food.eaten { visibility:hidden; pointer-events:none; }
   .fly { position:absolute; z-index:9; pointer-events:none; transform:translate(-50%,-50%); transition:all .5s cubic-bezier(.3,.7,.4,1); }
-  .bubble { background:#fff; border:2px solid #f3cf9f; border-radius:16px; padding:10px 14px; font-size:15px; color:#8a5a24; text-align:center; margin:14px 6px 12px; box-shadow:0 4px 14px rgba(150,90,30,.08); min-height:24px; }
-  .bar-row { display:flex; align-items:center; gap:10px; margin:0 6px 6px; }
+  .bubble { flex:none; background:#fff; border:2px solid #f3cf9f; border-radius:16px; padding:10px 14px; font-size:15px; color:#8a5a24; text-align:center; margin:14px 6px 12px; box-shadow:0 4px 14px rgba(150,90,30,.08); min-height:24px; }
+  .bar-row { flex:none; display:flex; align-items:center; gap:10px; margin:0 6px 6px; }
   .bar-label { font-size:13px; color:#b05c1e; letter-spacing:2px; white-space:nowrap; }
   .bar { flex:1; height:16px; background:#f7e3c2; border-radius:999px; overflow:hidden; box-shadow:inset 0 2px 5px rgba(150,90,30,.18); }
   .bar-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb35c,#ff7e47); transition:width .45s ease; }
-  .counts { text-align:center; font-size:13px; color:#a07a4e; }
+  .counts { flex:none; text-align:center; font-size:13px; color:#a07a4e; }
   .puff { position:absolute; z-index:10; pointer-events:none; font-size:20px; transform:translate(-50%,-50%); animation:puffUp 1s ease-out forwards; }
   @keyframes puffUp { 0%{opacity:0; margin-top:6px;} 25%{opacity:1;} 100%{opacity:0; margin-top:-40px;} }
   #finale { position:fixed; inset:0; background:rgba(70,35,5,.45); display:none; align-items:center; justify-content:center; z-index:60; padding:22px; }
@@ -38,11 +41,11 @@
 <div class="wrap">
   <h1>冬至，请你吃</h1>
   <div class="sub">点一点桌上的饺子和汤圆，喂她吃</div>
-  <div class="stage" id="stage">
+  <div class="stage-zone"><div class="stage" id="stage">
     <img class="frame on" id="fa" src="scene-a.jpg" alt="">
     <img class="frame" id="fb" src="scene-b.jpg" alt="">
     <img class="frame" id="fc" src="scene-c.jpg" alt="">
-  </div>
+  </div></div>
   <div class="bubble" id="bubble">汪！桌上有饺子和汤圆，点一点喂她吃</div>
   <div class="bar-row"><div class="bar-label">元气</div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div class="bar-label" id="barPct">0%</div></div>
   <div class="counts">饺子 <b id="cDum">0</b>/10 ・ 汤圆 <b id="cTan">0</b>/8</div>
