@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>冬至，请你吃</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(180deg,#fdf3e3 0%,#fdeeda 55%,#fbe8d3 100%); color:#7a4a21; min-height:100vh; touch-action:manipulation; }
+  .wrap { max-width:480px; margin:0 auto; padding:14px 14px 34px; }
+  .hero { width:100%; border-radius:18px; box-shadow:0 12px 34px rgba(150,90,30,.22); display:block; }
+  h1 { text-align:center; font-size:21px; letter-spacing:3px; color:#b05c1e; margin:16px 0 4px; }
+  .sub { text-align:center; font-size:13px; color:#a07a4e; letter-spacing:1px; margin-bottom:12px; }
+  .bubble { position:relative; background:#fff; border:2px solid #f3cf9f; border-radius:16px; padding:10px 14px; font-size:15px; color:#8a5a24; text-align:center; margin:0 8px 14px; min-height:24px; box-shadow:0 4px 14px rgba(150,90,30,.08); }
+  .bubble:after { content:''; position:absolute; top:-9px; left:50%; margin-left:-8px; border-width:0 8px 9px; border-style:solid; border-color:transparent transparent #f3cf9f; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin:0 6px 6px; }
+  .bar-label { font-size:13px; color:#b05c1e; letter-spacing:2px; white-space:nowrap; }
+  .bar { flex:1; height:16px; background:#f7e3c2; border-radius:999px; overflow:hidden; box-shadow:inset 0 2px 5px rgba(150,90,30,.18); }
+  .bar-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb35c,#ff7e47); transition:width .45s ease; }
+  .counts { display:flex; justify-content:center; gap:18px; font-size:13px; color:#a07a4e; margin-bottom:8px; }
+  .dish { background:rgba(255,255,255,.65); border:2px solid #f6dcb4; border-radius:20px; padding:12px 10px 14px; margin-top:12px; }
+  .dish h2 { font-size:15px; letter-spacing:3px; color:#b05c1e; text-align:center; margin-bottom:10px; }
+  .grid { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  .food { width:64px; height:64px; border:none; background:transparent; cursor:pointer; position:relative; transition:transform .15s; padding:0; }
+  .food:active { transform:scale(.9); }
+  .food.eaten { pointer-events:none; }
+  .food svg { width:100%; height:100%; filter:drop-shadow(0 3px 4px rgba(150,90,30,.25)); }
+  .fly { position:fixed; z-index:50; pointer-events:none; transition:all .7s cubic-bezier(.3,.7,.4,1); }
+  .puff { position:fixed; z-index:51; pointer-events:none; font-size:20px; animation:puffUp 1s ease-out forwards; }
+  @keyframes puffUp { 0%{opacity:0; transform:translateY(6px) scale(.6);} 25%{opacity:1;} 100%{opacity:0; transform:translateY(-46px) scale(1.25);} }
+  #finale { position:fixed; inset:0; background:rgba(70,35,5,.45); display:none; align-items:center; justify-content:center; z-index:60; padding:22px; }
+  #finale.show { display:flex; }
+  .card { background:linear-gradient(180deg,#fffaf1,#ffefd9); border-radius:22px; padding:26px 22px; max-width:400px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+  .card .big { font-size:20px; color:#b05c1e; letter-spacing:2px; margin-bottom:12px; }
+  .card .msg { font-size:16px; line-height:1.9; color:#7a4a21; }
+  .tea-btn { margin-top:18px; background:linear-gradient(180deg,#ff9a5c,#f9732f); color:#fff; border:none; font-size:16px; letter-spacing:2px; padding:12px 26px; border-radius:999px; cursor:pointer; box-shadow:0 8px 20px rgba(200,100,30,.35); }
+  .tea-btn:active { transform:scale(.96); }
+  .tea-done { display:none; margin-top:16px; font-size:15px; color:#b05c1e; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="hero" src="dongzhi.jpg" alt="">
+  <h1>冬至，请你吃</h1>
+  <div class="sub">两只狗狗陪着你，慢慢吃，不急</div>
+  <div class="bubble" id="bubble">汪！先吃颗饺子，冬至吃饺子不会冻耳朵</div>
+  <div class="bar-row"><div class="bar-label">元气</div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div class="bar-label" id="barPct">0%</div></div>
+  <div class="counts"><span>饺子 <b id="cDum">0</b>/10</span><span>汤圆 <b id="cTan">0</b>/8</span></div>
+
+  <div class="dish"><h2>饺 子</h2><div class="grid" id="dumGrid"></div></div>
+  <div class="dish"><h2>汤 圆</h2><div class="grid" id="tanGrid"></div></div>
+</div>
+
+<div id="finale">
+  <div class="card">
+    <div class="big">🎉 元气满格了</div>
+    <div class="msg">冬至要吃饱，身体才好得快。<br>这一桌，算我请的。<br>等你好了，我们再去吃真的。</div>
+    <button class="tea-btn" id="teaBtn">🍵 再来杯热红糖姜茶</button>
+    <div class="tea-done" id="teaDone">暖暖的，喝完早点休息。<br>冬至快乐 🌙</div>
+  </div>
+</div>
+
+<script>
+  var DUM_TOTAL = 10, TAN_TOTAL = 8, TOTAL = DUM_TOTAL + TAN_TOTAL;
+  var eaten = 0, dum = 0, tan = 0;
+  var bubble = document.getElementById('bubble');
+  var lines = [
+    '汪！先吃颗饺子，冬至吃饺子不会冻耳朵',
+    '对，就是这样，慢慢吃',
+    '汤圆也要吃，甜甜的，心情会好一点',
+    '汪汪！我们都在旁边陪着你呢',
+    '肚子暖暖的，有没有舒服一点？',
+    '再吃一点，元气在回来啦',
+    '最后一口了，你最棒了'
+  ];
+  var dumSVG = '<svg viewBox="0 0 100 100"><path d="M12 62 Q14 38 50 36 Q86 38 88 62 Q88 76 72 78 L28 78 Q12 76 12 62 Z" fill="#f7e3bd" stroke="#dfb877" stroke-width="3"/><path d="M28 40 Q33 30 40 39 M43 37 Q48 27 55 36 M60 38 Q66 29 72 39" fill="none" stroke="#dfb877" stroke-width="4" stroke-linecap="round"/><ellipse cx="36" cy="60" rx="7" ry="4" fill="#fdf3da" opacity=".8"/></svg>';
+  function tanSVG(pink) {
+    var c1 = pink ? '#ffb7c9' : '#ffffff', c2 = pink ? '#ff8fab' : '#e8e2d6';
+    return '<svg viewBox="0 0 100 100"><defs><radialGradient id="g'+Math.random().toString(36).slice(2,7)+'" cx="38%" cy="32%" r="80%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="'+c2+'"/></radialGradient></defs><circle cx="50" cy="52" r="34" fill="'+c1+'" stroke="#e3cfa8" stroke-width="2"/><ellipse cx="38" cy="38" rx="10" ry="7" fill="#ffffff" opacity=".85"/></svg>';
+  }
+  function makeFood(gridId, svg, kind) {
+    var b = document.createElement('button');
+    b.className = 'food'; b.innerHTML = svg;
+    b.addEventListener('click', function() { eat(b, kind); });
+    document.getElementById(gridId).appendChild(b);
+  }
+  for (var i = 0; i < DUM_TOTAL; i++) makeFood('dumGrid', dumSVG, 'dum');
+  for (var j = 0; j < TAN_TOTAL; j++) makeFood('tanGrid', tanSVG(j % 2 === 0), 'tan');
+
+  function eat(btn, kind) {
+    if (btn.classList.contains('eaten')) return;
+    btn.classList.add('eaten');
+    var r = btn.getBoundingClientRect();
+    var fly = document.createElement('div');
+    fly.className = 'fly'; fly.innerHTML = btn.innerHTML;
+    fly.style.left = r.left + 'px'; fly.style.top = r.top + 'px';
+    fly.style.width = r.width + 'px'; fly.style.height = r.height + 'px';
+    document.body.appendChild(fly);
+    btn.style.visibility = 'hidden';
+    requestAnimationFrame(function() {
+      fly.style.left = (innerWidth/2 - 22) + 'px';
+      fly.style.top = '110px';
+      fly.style.transform = 'scale(.35) rotate(14deg)';
+      fly.style.opacity = '0';
+    });
+    setTimeout(function() {
+      fly.remove();
+      var puff = document.createElement('div');
+      puff.className = 'puff'; puff.textContent = '💗';
+      puff.style.left = (innerWidth/2 - 10) + 'px'; puff.style.top = '120px';
+      document.body.appendChild(puff);
+      setTimeout(function(){ puff.remove(); }, 1000);
+    }, 680);
+    eaten++; if (kind === 'dum') { dum++; document.getElementById('cDum').textContent = dum; } else { tan++; document.getElementById('cTan').textContent = tan; }
+    var pct = Math.round(eaten / TOTAL * 100);
+    document.getElementById('barFill').style.width = pct + '%';
+    document.getElementById('barPct').textContent = pct + '%';
+    var idx = Math.min(lines.length - 1, Math.floor(eaten / TOTAL * lines.length));
+    bubble.textContent = lines[idx];
+    if (eaten === TOTAL) setTimeout(function() { document.getElementById('finale').classList.add('show'); }, 900);
+  }
+  document.getElementById('teaBtn').addEventListener('click', function() {
+    this.style.display = 'none';
+    document.getElementById('teaDone').style.display = 'block';
+  });
+</script>
+</body>
+</html>
