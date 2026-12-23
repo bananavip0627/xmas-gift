@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Solace ANN test</title>
+<script src="https://cdn.jsdelivr.net/npm/solclientjs@10.17.1/lib/solclient.min.js"></script>
+</head><body>
+<pre id="log">starting...</pre>
+<script>
+var logEl = document.getElementById('log');
+function log(s){ logEl.textContent += "\n" + s; }
+try {
+  solace.SolclientFactory.init({ profile: solace.SolclientFactoryProfiles.version10 });
+  var session = solace.SolclientFactory.createSession({
+    url: 'wss://solace140.tssco.com.tw:8443',
+    vpnName: 'api',
+    userName: 'QuoteAPI_TW',
+    password: 'ml2856'
+  });
+  session.on(solace.SessionEventCode.UP_NOTICE, function(){ log('SESSION UP');
+    try { session.subscribe(solace.SolclientFactory.createTopicDestination('DAPI/Quote/TWS/ANN'), true, 'ann', 10000); log('SUBSCRIBED ANN'); } catch(e){ log('SUB ERR ' + e); }
+  });
+  session.on(solace.SessionEventCode.CONNECT_FAILED_ERROR, function(e){ log('CONNECT FAILED: ' + e.infoStr); });
+  session.on(solace.SessionEventCode.DISCONNECTED, function(e){ log('DISCONNECTED: ' + (e.infoStr||'')); });
+  session.on(solace.SessionEventCode.SUBSCRIPTION_ERROR, function(e){ log('SUB ERROR: ' + e.infoStr); });
+  session.on(solace.SessionEventCode.SUBSCRIPTION_OK, function(e){ log('SUB OK'); });
+  session.on(solace.SessionEventCode.MESSAGE, function(msg){
+    var payload = '';
+    try { payload = msg.getBinaryAttachment() || msg.getXmlContent() || ''; } catch(e){}
+    if (typeof payload !== 'string') { try { payload = new TextDecoder().decode(payload); } catch(e){ payload = String(payload); } }
+    log('MESSAGE topic=' + msg.getDestination().getName() + ' payload=' + payload);
+  });
+  session.connect();
+  log('connecting...');
+} catch(e) { log('EXC: ' + e); }
+</script>
+</body></html>
