@@ -31,4 +31,13 @@ try {
   log('connecting...');
 } catch(e) { log('EXC: ' + e); }
 </script>
+<script>
+try {
+  var ws = new WebSocket('wss://ws.postman-echo.com/raw');
+  ws.onopen = function(){ log('ECHO WS OPEN'); ws.close(); };
+  ws.onerror = function(){ log('ECHO WS ERROR'); };
+  ws.onclose = function(){ log('ECHO WS CLOSE'); };
+  setTimeout(function(){ log('TIMER 20s'); }, 20000);
+} catch(e){ log('ECHO EXC: ' + e); }
+</script>
 </body></html>
